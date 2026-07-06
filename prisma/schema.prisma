@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Workflow {
+  id          String        @id @default(cuid())
+  name        String
+  description String
+  status      String        @default("ACTIVE")
+  nodesJson   String
+  edgesJson   String
+  sampleInput String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  runs        WorkflowRun[]
+}
+
+model WorkflowRun {
+  id           String        @id @default(cuid())
+  workflowId   String
+  status       String        @default("RUNNING")
+  inputJson    String
+  outputJson   String?
+  fallbackUsed Boolean       @default(false)
+  startedAt    DateTime      @default(now())
+  completedAt  DateTime?
+  workflow     Workflow      @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  logs         StepLog[]
+  approvals    Approval[]
+
+  @@index([workflowId])
+  @@index([status])
+}
+
+model StepLog {
+  id         String      @id @default(cuid())
+  runId      String
+  nodeId     String
+  nodeName   String
+  nodeType   String
+  status     String
+  message    String
+  inputJson  String?
+  outputJson String?
+  error      String?
+  durationMs Int?
+  createdAt  DateTime    @default(now())
+  run        WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+}
+
+model Approval {
+  id                 String      @id @default(cuid())
+  runId              String
+  nodeId             String
+  title              String
+  status             String      @default("PENDING")
+  recommendationJson String
+  decisionNote       String?
+  decidedAt          DateTime?
+  createdAt          DateTime    @default(now())
+  run                WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
